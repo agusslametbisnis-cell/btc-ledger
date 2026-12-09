@@ -17,7 +17,11 @@
 //   - Going all-in on the first candle risks the whole stake on one
 //     unconfirmed print, and 99% exposure turns a normal alt/BTC dip into a
 //     deep drawdown. Keeping 40% in BTC cuts the drawdown of any fall by
-//     almost half while still leaving most of the upside on the table.
+//     almost half while still leaving most of the upside on the table. If
+//     an asset had no candle at the step after the entry its buy is
+//     rejected, so the bot retries that one buy while the window is still
+//     young (up to step 2); in the practice window every asset has its
+//     candles, so the retry never fires there.
 //   - The 5% trailing stop bounds the worst drawdown near 5% plus one
 //     candle of slippage instead of letting a falling market grind the
 //     account down, which matters because the score is final BTC times
@@ -56,6 +60,7 @@ const FEE_NUM = 9970n; // keep 99.7% after the 0.3% fee.
 const FEE_DEN = 10000n;
 
 const BUY_PCT = 20; // 20% of total holdings into each asset on the first step.
+const ENTRY_RETRY_LAST_STEP = 2; // If an asset had no candle at the next step its first buy is rejected; retry it once while the window is still young.
 const STOP_PCT = 5; // sell everything if holdings fall more than 5% below peak.
 const SELL_PCT = 100;
 
@@ -153,7 +158,9 @@ function decide(line: string): string {
   const held = positions.get(asset) ?? 0n;
 
   // The one entry: 20% of total holdings into each asset on the first step.
-  if (step === 0 && !stoppedOut && held === 0n && !pending.has(asset)) {
+  // If that buy was rejected because the asset had no candle at the next
+  // step, retry it once while the window is still young (step <= 2).
+  if (step <= ENTRY_RETRY_LAST_STEP && !stoppedOut && held === 0n && !pending.has(asset)) {
     const spend = (e * BigInt(BUY_PCT)) / 100n;
     let pendingSpend = 0n;
     for (const p of pending.values()) if (p.side === 'buy') pendingSpend += p.amount;
