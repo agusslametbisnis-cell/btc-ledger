@@ -9,7 +9,10 @@ trailing stop. No timing signals, no rebuys, no take-profit.
 
 1. **Entry (first step only).** On the first 15-minute step, buy 20% of
    total holdings in each of ETH, SOL and RAY. That is 60% invested and 40%
-   kept in BTC as a reserve. No further buys, ever.
+   kept in BTC as a reserve. No further buys, ever — except one retry: if
+   an asset had no candle at the next step, its buy is rejected, so the
+   bot retries that single buy while the window is still young (up to
+   step 2).
 2. **Trailing stop.** The bot tracks its own total holdings — BTC balance
    plus every position marked at its latest close — and the highest value
    those holdings have reached. If holdings fall more than 5% below that
